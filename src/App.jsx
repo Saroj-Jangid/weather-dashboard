@@ -1,4 +1,4 @@
-import { useState, useEffect , useRef, useCallback } from "react";
+import { useState, useEffect , useCallback } from "react";
 import "./App.css";
 import { degreeHelper } from "./utils";
 import SearchBar from "./components/SearchBar";
@@ -12,10 +12,14 @@ const App = () => {
   const [error, setError] = useState(null);
   const [weather, setWeather] = useState(null);
   const [unit, setUnit] = useState("C");
-  const [recent, setRecent] = useState([]);
+const [recent, setRecent] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem("recent")) || [];
+  } catch {
+    return [];
+  }
+});
   const [coords, setCoords] = useState(null);
-
-const first = useRef(true);
 
 const weatherData = useCallback(async (lat, long, name, country) => {
         const details = await fetch(
@@ -60,7 +64,7 @@ const weatherData = useCallback(async (lat, long, name, country) => {
           setError(null);
           setWeather(null);
           const response = await fetch(
-            `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`,
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`,
           );
 
           if (!response.ok) {
@@ -68,7 +72,7 @@ const weatherData = useCallback(async (lat, long, name, country) => {
 }
           const data = await response.json();
           if (!data.results) {
-            throw new Error("City not Found");
+            throw new Error("City not found");
           }
           const results = data.results[0];
           const lat = results.latitude;
@@ -94,9 +98,7 @@ return [ results.name , ...filter_recent ].slice(0, 5);
   }, [city , weatherData]);
   useEffect(() => {
   if (!coords) return;
-  console.log("Interval started for:", coords.name);
   const interval = setInterval(() => {
-    console.log("Refreshing weather:", coords.name);
  weatherData(
   coords.lat,
   coords.long,
@@ -107,27 +109,17 @@ return [ results.name , ...filter_recent ].slice(0, 5);
 });
   }, 60000);
   return () => {
-    console.log("Old interval cleared:", coords.name);
     clearInterval(interval);
   };
 },[coords, weatherData]);
-  useEffect(() => {
-const get_recent= localStorage.getItem('recent');
- setRecent( JSON.parse(get_recent)  || []);
-},[])
-
-  useEffect(() => {
-   if (first.current) {
-      first.current = false;
-      return;
-    }
-localStorage.setItem("recent", JSON.stringify(recent))
-},[recent])
+useEffect(() => {
+  localStorage.setItem("recent", JSON.stringify(recent));
+}, [recent]);
 
 function onSelect(name){
 setCity(name);
 }
-console.log(coords)
+
   return (
     <>
       <SearchBar
@@ -148,7 +140,7 @@ console.log(coords)
         )}
         {weather && <WeatherCard weather={weather } unit={unit} setUnit={setUnit} />}
         {!loading && !error && !weather && <p>Search a city</p>}
-        {weather && <ForecastList weather={weather} />}
+        {weather && <ForecastList weather={weather} unit={unit} />}
         {recent && recent.length > 0 && <RecentSearch recent={recent} onSelect={onSelect} />}
       </div>
     </>

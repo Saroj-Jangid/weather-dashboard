@@ -1,5 +1,3 @@
-import React from "react";
-
 const RecentSearches = ({ recent, onSelect }) => {
   return (
     <>
@@ -10,7 +8,7 @@ const RecentSearches = ({ recent, onSelect }) => {
         {recent.map((item) => {
           return (
             <button
-              className="cursor-pointer p-3 items-center justify-center rounded-2xl border border-white/20  bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-800 text-white unit-btn`"
+              className="cursor-pointer p-3 items-center justify-center rounded-2xl border border-white/20  bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-800 text-white unit-btn"
               type="button"
               key={item}
               onClick={() => onSelect(item)}
